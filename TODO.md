@@ -62,7 +62,7 @@ run: |
 **Symptom vs root:** The `hardcoded-jwt-secret` semgrep finding (`lib/insecurity.ts:56,152`) is an *intentional* challenge (`jwtTiers` challenges). But the algorithm confusion attack from the old `express-jwt` is *not* intentional — it's a real bypass of the auth middleware.  
 **Fix path:** Cannot simply `npm install express-jwt@latest` — the API changed dramatically in v5+. Migration requires updating the call from `expressJwt({ secret: publicKey })` to the new `{ secret, algorithms: ['RS256'] }` signature. This is a 2-3 file change (insecurity.ts + server.ts guards). Plan this as a dedicated PR.
 
-### H-3 — `socket.io-parser 4.0.0–4.2.5` — insufficient packet validation + binary attachments  
+### H-3 — `socket.io-parser 4.0.0–4.2.5` — insufficient packet validation + binary attachments ✅ Fixed  
 **Score: 4 × 0.85 ÷ 3 = 1.13** | Source: pnpm-audit `GHSA-cqmj-92xf-r6r9`, `GHSA-677m-j7p3-52f9`  
 **Root cause:** `socket.io` (direct dep, used in `lib/startup/registerWebsocketEvents.ts`) pulls in `socket.io-parser 4.x`. A malformed packet can crash the parser or allow unbounded memory via binary attachments.  
 **Blast radius:** Any WebSocket client can send crafted packets. The WebSocket is exposed on the same port as the HTTP server.  
@@ -104,7 +104,7 @@ const ALLOWED_FIELDS = new Set(['id', 'email', 'lastLoginIp', 'profileImage', 'p
 ```
 Mark `password` as allowed (to preserve the passwordHashLeakChallenge), exclude `totpSecret` and Sequelize internals.
 
-### M-4 — `cookie < 0.7.0` — name/path/domain OOB characters (via `engine.io → socket.io`)  
+### M-4 — `cookie < 0.7.0` — name/path/domain OOB characters (via `engine.io → socket.io`) ✅ Fixed  
 **Score: 3 × 0.70 ÷ 3 = 0.70** | Source: pnpm-audit `GHSA-pxg6-pf52-xh8x`  
 **Fix:** Resolved by the `socket.io` upgrade in H-3.
 
@@ -113,7 +113,7 @@ Mark `password` as allowed (to preserve the passwordHashLeakChallenge), exclude 
 **Root cause:** Sequelize uses `uuid` internally. Affected only when `buf` parameter is provided to `uuid.v3/v5/v6`, which Sequelize does not do in normal ORM use. Low practical risk.  
 **Fix:** `npm install sequelize@latest` — verify model API compatibility.
 
-### M-6 — `parseuri < 2.0.0` — ReDoS (via `socket.io-client → engine.io-client`)  
+### M-6 — `parseuri < 2.0.0` — ReDoS (via `socket.io-client → engine.io-client`) ✅ Partial (server-side engine.io fixed; test-only socket.io-client@3.1.3 still pulls old parseuri)  
 **Score: 3 × 0.65 ÷ 2 = 0.97** | Source: pnpm-audit `GHSA-6fx8-h7jm-663j`  
 **Fix:** Resolved by the `socket.io` upgrade in H-3 (the client package is also bumped).
 
